@@ -1,0 +1,1114 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>夜间飞行 - 豪华完整版</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      background: #000;
+      overflow: hidden;
+      height: 100vh;
+      font-family: "Microsoft YaHei", sans-serif;
+      cursor: none;
+      touch-action: none;
+      user-select: none;
+    }
+    #gameContainer {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      background: linear-gradient(to bottom, #00020f, #04081f, #01020a);
+      overflow: hidden;
+      perspective: 1400px;
+    }
+    #glowCanvas {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      pointer-events: none;
+      filter: blur(6px) brightness(1.2);
+    }
+    #mainCanvas {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      z-index: 2;
+      pointer-events: none;
+    }
+    .bg-milkyway {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at 25% 30%, rgba(120,80,255,0.08) 0%, transparent 45%),
+                  radial-gradient(circle at 70% 60%, rgba(40,140,255,0.07) 0%, transparent 40%);
+      z-index: 3;
+      animation: bgMove 30s linear infinite alternate;
+    }
+    @keyframes bgMove {
+      0% { transform: translate(0,0) scale(1); }
+      100% { transform: translate(-25px,-12px) scale(1.04); }
+    }
+    .moon {
+      position: absolute;
+      width: 140px;
+      height: 140px;
+      background: radial-gradient(circle, #fffae2 0%, #f7f1c9 50%, #dcd5a6 100%);
+      border-radius: 50%;
+      top: 10%;
+      right: 14%;
+      box-shadow: 0 0 100px rgba(255,250,226,0.7), 0 0 200px rgba(255,250,226,0.3);
+      z-index: 4;
+      animation: moonShine 9s ease-in-out infinite alternate;
+    }
+    @keyframes moonShine {
+      0% { box-shadow: 0 0 100px rgba(255,250,226,0.7), 0 0 200px rgba(255,250,226,0.3); }
+      100% { box-shadow: 0 0 140px rgba(255,250,226,0.9), 0 0 260px rgba(255,250,226,0.4); }
+    }
+    .aurora {
+      position: absolute;
+      width: 100%;
+      height: 240px;
+      top: 0;
+      background: linear-gradient(90deg,
+        transparent 0%,
+        rgba(60,220,255,0.18) 20%,
+        rgba(160,100,255,0.22) 50%,
+        rgba(60,220,255,0.18) 80%,
+        transparent 100%);
+      filter: blur(35px);
+      z-index: 4;
+      animation: aurora 14s linear infinite;
+    }
+    @keyframes aurora {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(100%); }
+    }
+    .mountain {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 190px;
+      background: #080c25;
+      clip-path: polygon(
+        0 100%, 6% 68%, 13% 82%, 19% 62%, 26% 72%, 33% 58%,
+        41% 78%, 49% 66%, 56% 88%, 63% 68%, 71% 80%, 79% 62%,
+        86% 76%, 93% 60%, 100% 100%);
+      z-index: 5;
+      opacity: 0.9;
+    }
+    .sea {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 130px;
+      background: linear-gradient(to top, #01020d, #080c25);
+      z-index: 6;
+    }
+    .wave {
+      position: absolute;
+      bottom: 0;
+      width: 200%;
+      height: 32px;
+      background: repeating-linear-gradient(90deg,
+        transparent, rgba(100,140,255,0.07) 50%, transparent);
+      animation: wave 11s linear infinite;
+      z-index: 7;
+    }
+    @keyframes wave {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+    .city-light {
+      position: absolute;
+      width: 2px;
+      height: 2px;
+      background: #fff;
+      border-radius: 50%;
+      z-index: 8;
+      animation: flicker 3.2s infinite alternate;
+    }
+    @keyframes flicker {
+      0% { opacity: 0.3; }
+      100% { opacity: 1; }
+    }
+    .star {
+      position: absolute;
+      background: #fff;
+      border-radius: 50%;
+      animation: starFall linear infinite;
+      opacity: 0.85;
+      z-index: 9;
+    }
+    @keyframes starFall {
+      0% { transform: translateY(-10px); opacity: 0; }
+      10% { opacity: 1; }
+      90% { opacity: 1; }
+      100% { transform: translateY(105vh); opacity: 0; }
+    }
+    .meteor {
+      position: absolute;
+      width: 3px;
+      height: 65px;
+      background: linear-gradient(to top, transparent, #fff);
+      border-radius: 50%;
+      transform: rotate(-45deg);
+      animation: meteor 3.2s linear;
+      z-index: 9;
+    }
+    @keyframes meteor {
+      0% { top: -100px; left: 10vw; opacity: 0; }
+      10% { opacity: 1; }
+      100% { top: 110vh; left: 90vw; opacity: 0; }
+    }
+    .cloud {
+      position: absolute;
+      background: rgba(40,50,100,0.22);
+      border-radius: 50%;
+      filter: blur(20px);
+      animation: cloud 15s linear infinite;
+      z-index: 10;
+    }
+    @keyframes cloud {
+      0% { transform: translateY(-60px); opacity: 0.2; }
+      100% { transform: translateY(105vh); opacity: 0; }
+    }
+    #player {
+      position: absolute;
+      width: 52px;
+      height: 36px;
+      z-index: 30;
+      transform: translate(-50%, -50%) rotateX(20deg) rotate(0deg);
+      pointer-events: none;
+      filter: drop-shadow(0 10px 14px rgba(0,160,255,0.45));
+      transition: transform 0.12s ease;
+    }
+    .player-shadow {
+      position: absolute;
+      width: 42px;
+      height: 8px;
+      background: rgba(0,0,0,0.45);
+      border-radius: 50%;
+      filter: blur(7px);
+      z-index: 28;
+      transform: translate(-50%, 0);
+    }
+    .body {
+      position: absolute;
+      width: 42px;
+      height: 9px;
+      background: linear-gradient(90deg, #c6d0ff, #fff);
+      top: 13.5px;
+      left: 5px;
+      border-radius: 4.5px;
+    }
+    .wing-l {
+      position: absolute;
+      width: 20px;
+      height: 7px;
+      background: #a4b2ff;
+      top: 8px;
+      left: 0;
+      transform: rotate(-12deg);
+      border-radius: 2px;
+    }
+    .wing-r {
+      position: absolute;
+      width: 20px;
+      height: 7px;
+      background: #a4b2ff;
+      top: 8px;
+      right: 0;
+      transform: rotate(12deg);
+      border-radius: 2px;
+    }
+    .tail {
+      position: absolute;
+      width: 14px;
+      height: 11px;
+      background: #8496ff;
+      top: 12.5px;
+      right: -4px;
+      border-radius: 2px;
+    }
+    .flame {
+      position: absolute;
+      border-radius: 50%;
+      background: linear-gradient(45deg, #ff9d00, #ff2d00);
+      animation: flameAnim 0.35s linear forwards;
+      z-index: 29;
+      filter: blur(1.2px);
+    }
+    @keyframes flameAnim {
+      0% { opacity: 1; transform: scale(1.2); }
+      100% { opacity: 0; transform: scale(0.2); }
+    }
+    .explode {
+      position: absolute;
+      border-radius: 50%;
+      background: radial-gradient(circle, #ff3d00, #ff9500);
+      animation: explodeAnim 0.7s linear forwards;
+      z-index: 29;
+      filter: blur(2.5px);
+    }
+    @keyframes explodeAnim {
+      0% { opacity: 1; transform: scale(1); }
+      100% { opacity: 0; transform: scale(3.2); }
+    }
+    .shock {
+      position: absolute;
+      border: 2px solid #ff6a00;
+      border-radius: 50%;
+      animation: shockAnim 0.8s linear forwards;
+      z-index: 28;
+    }
+    @keyframes shockAnim {
+      0% { opacity: 1; transform: scale(0.2); }
+      100% { opacity: 0; transform: scale(4.2); }
+    }
+    .obstacle {
+      position: absolute;
+      border-radius: 6px;
+      box-shadow: 0 0 20px rgba(120,140,220,0.7);
+      z-index: 12;
+      transform: rotateX(25deg);
+    }
+    .obs1 { background: linear-gradient(135deg, #485aa2, #283a82); }
+    .obs2 { background: linear-gradient(135deg, #5a4aad, #3a2a8a); border-radius:10px; }
+    .obs3 { background: linear-gradient(135deg, #6a5aad, #4a3a9a); clip-path: polygon(0 0,100% 0,50% 100%); }
+    .obs4 {
+      width: 30px; height: 30px;
+      background: radial-gradient(circle, #777, #444);
+      border-radius: 50%;
+      box-shadow: 0 0 25px rgba(200,200,200,0.6);
+    }
+    .item {
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      z-index: 12;
+      animation: float 2s ease-in-out infinite;
+    }
+    .item-shield { background: radial-gradient(circle, #0cf, #06f); box-shadow:0 0 18px #0cf; }
+    .item-speed { background: radial-gradient(circle, #fc0, #f80); box-shadow:0 0 18px #fc0; }
+    .item-score { background: radial-gradient(circle, #3f3, #0c0); box-shadow:0 0 18px #3f3; }
+    .item-hp { background: radial-gradient(circle, #f39, #f06); box-shadow:0 0 18px #f39; }
+    .item-rage { background: radial-gradient(circle, #f3f, #90f); box-shadow:0 0 18px #f3f; }
+    @keyframes float {
+      0% { transform: translateY(0) rotate(0deg); }
+      50% { transform: translateY(-7px) rotate(180deg); }
+      100% { transform: translateY(0) rotate(360deg); }
+    }
+    .shield {
+      position: absolute;
+      width: 82px;
+      height: 82px;
+      border: 2px solid #0cf;
+      border-radius: 50%;
+      box-shadow: 0 0 30px #0cf, inset 0 0 12px #0cf;
+      animation: shieldPulse 1.3s infinite alternate;
+      z-index: 27;
+      transform: translate(-50%, -50%);
+    }
+    .rage {
+      position: absolute;
+      width: 90px;
+      height: 90px;
+      border: 2px solid #f3f;
+      border-radius: 50%;
+      box-shadow: 0 0 40px #f3f, inset 0 0 15px #f3f;
+      animation: ragePulse 1s infinite alternate;
+      z-index: 27;
+      transform: translate(-50%, -50%);
+    }
+    @keyframes shieldPulse {
+      0% { opacity:0.6; transform:translate(-50%,-50%) scale(1); }
+      100% { opacity:1; transform:translate(-50%,-50%) scale(1.18); }
+    }
+    @keyframes ragePulse {
+      0% { opacity:0.7; transform:translate(-50%,-50%) scale(1); }
+      100% { opacity:1; transform:translate(-50%,-50%) scale(1.25); }
+    }
+    .level-popup {
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%,-50%);
+      color: #fc0;
+      font-size: 42px;
+      font-weight: bold;
+      text-shadow: 0 0 20px #fc0;
+      z-index: 150;
+      animation: levelPop 1.2s forwards;
+    }
+    @keyframes levelPop {
+      0% { opacity:0; transform:translate(-50%,-50%) scale(0.5); }
+      50% { opacity:1; transform:translate(-50%,-50%) scale(1.2); }
+      100% { opacity:0; transform:translate(-50%,-50%) scale(1); }
+    }
+    .score-popup {
+      position: absolute;
+      color: #3f3;
+      font-size: 18px;
+      font-weight: bold;
+      text-shadow: 0 0 8px #3f3;
+      z-index: 140;
+      animation: scorePop 0.8s forwards;
+    }
+    @keyframes scorePop {
+      0% { opacity:1; transform:translateY(0); }
+      100% { opacity:0; transform:translateY(-40px); }
+    }
+    .ui {
+      position: absolute;
+      z-index: 100;
+      color: #fff;
+      text-shadow: 0 0 8px #09f;
+      font-weight: bold;
+      backdrop-filter: blur(6px);
+      background: rgba(0,0,0,0.35);
+      padding: 6px 12px;
+      border-radius: 10px;
+    }
+    #score { top:20px; left:24px; font-size:22px; }
+    #level { top:20px; right:24px; font-size:22px; }
+    #hp { top:60px; left:24px; font-size:18px; color:#f44; }
+    #shield { top:60px; right:24px; font-size:18px; color:#0cf; }
+    #rage { top:100px; right:24px; font-size:16px; color:#f3f; }
+    #best { top:100px; left:24px; font-size:16px; opacity:0.85; }
+    #start {
+      position: absolute;
+      width:100%; height:100%;
+      background:rgba(0,0,0,0.96);
+      display:flex; flex-direction:column;
+      justify-content:center; align-items:center;
+      z-index:200; color:#fff;
+    }
+    #start h1 {
+      font-size:64px;
+      margin-bottom:50px;
+      text-shadow:0 0 30px #0af;
+      letter-spacing:8px;
+    }
+    .btn-start {
+      padding:20px 56px;
+      font-size:28px;
+      background:linear-gradient(135deg,#06f,#0af);
+      border:none; border-radius:60px;
+      color:#fff; cursor:pointer;
+      box-shadow:0 0 25px rgba(0,120,255,0.7);
+      transition:0.3s;
+    }
+    .btn-start:hover { transform:scale(1.12); box-shadow:0 0 40px rgba(0,120,255,1); }
+    .tip { margin-top:30px; font-size:17px; opacity:0.8; text-align:center; line-height:1.6; }
+    #pause {
+      position: absolute;
+      width:100%; height:100%;
+      background:rgba(0,0,0,0.92);
+      display:none; flex-direction:column;
+      justify-content:center; align-items:center;
+      z-index:180; color:#fff;
+    }
+    #pause h2 { font-size:50px; margin-bottom:40px; text-shadow:0 0 25px #fa0; }
+    .btn-pause {
+      padding:15px 40px; font-size:24px;
+      background:linear-gradient(135deg,#f90,#fc0);
+      border:none; border-radius:50px; color:#fff;
+      margin:10px; cursor:pointer;
+      box-shadow:0 0 20px rgba(255,170,0,0.7);
+    }
+    #over {
+      position: absolute;
+      width:100%; height:100%;
+      background:rgba(0,0,0,0.95);
+      display:none; flex-direction:column;
+      justify-content:center; align-items:center;
+      z-index:190; color:#fff;
+    }
+    #over h2 { font-size:56px; color:#f33; text-shadow:0 0 30px #f00; margin-bottom:30px; }
+    .final { font-size:32px; margin-bottom:40px; }
+    .btn-restart {
+      padding:18px 48px; font-size:26px;
+      background:linear-gradient(135deg,#f33,#f63);
+      border:none; border-radius:50px; color:#fff;
+      box-shadow:0 0 25px rgba(255,50,50,0.7);
+      cursor:pointer;
+    }
+    #btn-pause {
+      position: absolute;
+      bottom:22px; left:24px;
+      width:46px; height:46px;
+      background:rgba(255,255,255,0.22);
+      border:2px solid #fff; border-radius:50%;
+      color:#fff; font-size:20px;
+      z-index:101; display:none;
+      backdrop-filter:blur(6px);
+      cursor:pointer;
+    }
+  </style>
+</head>
+<body>
+
+<div id="gameContainer">
+  <canvas id="glowCanvas"></canvas>
+  <canvas id="mainCanvas"></canvas>
+  <div class="bg-milkyway"></div>
+  <div class="moon"></div>
+  <div class="aurora"></div>
+  <div class="mountain"></div>
+  <div class="sea"></div>
+  <div class="wave"></div>
+
+  <div class="ui" id="score">分数: 0</div>
+  <div class="ui" id="level">等级: 1</div>
+  <div class="ui" id="hp">生命: 3</div>
+  <div class="ui" id="shield">护盾: 0</div>
+  < <div class="ui" id="rage">狂暴: 0s</div>
+  <div class="ui" id="best">最高: 0</div>
+
+  <div id="player">
+    <div class="wing-l"></div>
+    <div class="wing-r"></div>
+    <div class="body"></div>
+    <div class="tail"></div>
+  </div>
+  <div class="player-shadow" id="shadow"></div>
+
+  <button id="btn-pause">||</button>
+
+  <div id="start">
+    <h1>夜间飞行</h1>
+    <button class="btn-start" id="startBtn">开始游戏</button>
+    <div class="tip">鼠标/手指滑动控制飞机<br/>躲避障碍，收集道具，欣赏夜景</div>
+  </div>
+
+  <div id="pause">
+    <h2>游戏暂停</h2>
+    <button class="btn-pause" id="resume">继续</button>
+    <button class="btn-pause" id="restart-pause">重新开始</button>
+  </div>
+
+  <div id="over">
+    <h2>飞行结束</h2>
+    <div class="final">最终分数：<span id="final">0</span></div>
+    <button class="btn-restart" id="restart">再次挑战</button>
+  </div>
+</div>
+
+<script>
+const GAME_CONFIG = {
+  VERSION: "3.0",
+  PLAYER_SIZE: { width: 52, height: 36 },
+  PLAYER_BOUND_MARGIN: { top: 50, bottom: 70, left: 0, right: 0 },
+  SPEED_INIT: 3.2,
+  SPEED_INCREMENT: 0.25,
+  SPEED_MAX: 12,
+  OBSTACLE_INTERVAL_INIT: 1300,
+  OBSTACLE_INTERVAL_MIN: 500,
+  OBSTACLE_INTERVAL_DECREMENT: 70,
+  ITEM_INTERVAL: 2600,
+  SCORE_PER_OBSTACLE: 1,
+  SCORE_PER_ITEM: 10,
+  LEVEL_UP_SCORE_GAP: 25,
+  HP_INIT: 3,
+  HP_MAX: 5,
+  SHIELD_MAX: 99,
+  INVULN_DURATION: 800,
+  RAGE_DURATION: 5000,
+  LOCAL_STORAGE_KEY: "night_fly_best_score",
+  AUDIO_VOLUME: { pickup: 0.3, hit: 0.4, score: 0.3, over: 0.4, level: 0.5, rage: 0.6 },
+  PARTICLE: {
+    FLAME_DURATION: 360,
+    EXPLODE_COUNT: 26,
+    EXPLODE_DURATION: 720,
+    SHOCK_DURATION: 820,
+    STAR_INTERVAL: 90,
+    METEOR_MIN_DELAY: 5000,
+    METEOR_MAX_DELAY: 8000,
+    CLOUD_INTERVAL: 2300,
+    CITY_LIGHT_COUNT: 140
+  }
+};
+
+const DOM = {
+  container: document.getElementById('gameContainer'),
+  glowCanvas: document.getElementById('glowCanvas'),
+  mainCanvas: document.getElementById('mainCanvas'),
+  player: document.getElementById('player'),
+  shadow: document.getElementById('shadow'),
+  score: document.getElementById('score'),
+  level: document.getElementById('level'),
+  hp: document.getElementById('hp'),
+  shield: document.getElementById('shield'),
+  rage: document.getElementById('rage'),
+  best: document.getElementById('best'),
+  finalScore: document.getElementById('final'),
+  startScreen: document.getElementById('start'),
+  pauseScreen: document.getElementById('pause'),
+  overScreen: document.getElementById('over'),
+  startBtn: document.getElementById('startBtn'),
+  resumeBtn: document.getElementById('resume'),
+  restartPauseBtn: document.getElementById('restart-pause'),
+  restartBtn: document.getElementById('restart'),
+  pauseBtn: document.getElementById('btn-pause')
+};
+
+const Canvas = {
+  glowCtx: DOM.glowCanvas.getContext('2d'),
+  mainCtx: DOM.mainCanvas.getContext('2d'),
+  stars: [],
+  resize() {
+    DOM.glowCanvas.width = DOM.mainCanvas.width = window.innerWidth;
+    DOM.glowCanvas.height = DOM.mainCanvas.height = window.innerHeight;
+    this.initStars();
+  },
+  initStars() {
+    this.stars = [];
+    for(let i=0; i<300; i++){
+      this.stars.push({
+        x: Math.random()*window.innerWidth,
+        y: Math.random()*window.innerHeight,
+        r: Math.random()*1.5+0.2,
+        o: Math.random(),
+        s: Math.random()*0.5+0.1
+      });
+    }
+  },
+  renderGlow() {
+    if(!GameState.isPlaying || GameState.isPaused) return;
+    const ctx = this.glowCtx;
+    ctx.clearRect(0,0,ctx.canvas.width,ctx.canvas.height);
+    this.stars.forEach(s=>{
+      s.y += s.s;
+      if(s.y > ctx.canvas.height) s.y = 0;
+      ctx.beginPath();
+      ctx.arc(s.x,s.y,s.r,0,Math.PI*2);
+      ctx.fillStyle = `rgba(255,255,255,${s.o})`;
+      ctx.fill();
+    });
+    requestAnimationFrame(()=>this.renderGlow());
+  },
+  clearAll() {
+    this.glowCtx.clearRect(0, 0, DOM.glowCanvas.width, DOM.glowCanvas.height);
+    this.mainCtx.clearRect(0, 0, DOM.mainCanvas.width, DOM.mainCanvas.height);
+  }
+};
+
+const AudioSystem = {
+  ctx: null,
+  init() {
+    try { this.ctx = new AudioContext(); } catch (e) { console.warn("音频初始化失败"); }
+  },
+  playTone(freq, duration, type, volume) {
+    if (!this.ctx) return;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.frequency.value = freq;
+    osc.type = type;
+    gain.gain.value = volume;
+    osc.start();
+    gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+    setTimeout(() => osc.stop(), duration * 1000);
+  },
+  playPickup() { this.playTone(460, 0.12, 'sine', GAME_CONFIG.AUDIO_VOLUME.pickup); },
+  playHit() { this.playTone(160, 0.22, 'sawtooth', GAME_CONFIG.AUDIO_VOLUME.hit); },
+  playScore() { this.playTone(680, 0.11, 'sine', GAME_CONFIG.AUDIO_VOLUME.score); },
+  playOver() { this.playTone(210, 0.55, 'triangle', GAME_CONFIG.AUDIO_VOLUME.over); },
+  playLevel() { this.playTone(880, 0.2, 'sine', GAME_CONFIG.AUDIO_VOLUME.level); },
+  playRage() { this.playTone(520, 0.3, 'square', GAME_CONFIG.AUDIO_VOLUME.rage); }
+};
+
+const Storage = {
+  loadBest() {
+    const val = localStorage.getItem(GAME_CONFIG.LOCAL_STORAGE_KEY);
+    return val ? parseInt(val, 10) : 0;
+  },
+  saveBest(score) {
+    localStorage.setItem(GAME_CONFIG.LOCAL_STORAGE_KEY, score.toString());
+  }
+};
+
+const GameState = {
+  isPlaying: false,
+  isPaused: false,
+  isGameOver: false,
+  isInvulnerable: false,
+  isRage: false,
+  rageTime: 0,
+  score: 0,
+  bestScore: 0,
+  level: 1,
+  hp: GAME_CONFIG.HP_INIT,
+  shield: 0,
+  speed: GAME_CONFIG.SPEED_INIT,
+  obstacleInterval: GAME_CONFIG.OBSTACLE_INTERVAL_INIT,
+  playerX: window.innerWidth / 2,
+  playerY: window.innerHeight / 2,
+  lastX: window.innerWidth / 2,
+  reset() {
+    this.score = 0;
+    this.level = 1;
+    this.hp = GAME_CONFIG.HP_INIT;
+    this.shield = 0;
+    this.speed = GAME_CONFIG.SPEED_INIT;
+    this.obstacleInterval = GAME_CONFIG.OBSTACLE_INTERVAL_INIT;
+    this.playerX = window.innerWidth / 2;
+    this.playerY = window.innerHeight / 2;
+    this.lastX = this.playerX;
+    this.isPlaying = false;
+    this.isPaused = false;
+    this.isGameOver = false;
+    this.isInvulnerable = false;
+    this.isRage = false;
+    this.rageTime = 0;
+  },
+  syncBest() {
+    if (this.score > this.bestScore) {
+      this.bestScore = this.score;
+      Storage.saveBest(this.score);
+    }
+  },
+  updateRage(){
+    if(!this.isRage || this.isPaused || this.isGameOver) return;
+    this.rageTime -= 16;
+    if(this.rageTime <= 0){
+      this.isRage = false;
+      EffectSystem.hideRage();
+    }
+    setTimeout(()=>this.updateRage(),16);
+  }
+};
+
+const PlayerSystem = {
+  updatePosition() {
+    DOM.player.style.left = GameState.playerX + 'px';
+    DOM.player.style.top = GameState.playerY + 'px';
+    DOM.shadow.style.left = GameState.playerX + 'px';
+    DOM.shadow.style.top = GameState.playerY + 32 + 'px';
+    const tilt = (GameState.playerX - GameState.lastX) * 0.3;
+    DOM.player.style.transform = `translate(-50%, -50%) rotateX(20deg) rotate(${tilt}deg)`;
+    GameState.lastX = GameState.playerX;
+  },
+  clampPosition() {
+    const hw = GAME_CONFIG.PLAYER_SIZE.width / 2;
+    const hh = GAME_CONFIG.PLAYER_SIZE.height / 2;
+    const { top, bottom } = GAME_CONFIG.PLAYER_BOUND_MARGIN;
+    if (GameState.playerX < hw) GameState.playerX = hw;
+    if (GameState.playerX > window.innerWidth - hw) GameState.playerX = window.innerWidth - hw;
+    if (GameState.playerY < hh + top) GameState.playerY = hh + top;
+    if (GameState.playerY > window.innerHeight - hh - bottom) GameState.playerY = window.innerHeight - hh - bottom;
+  },
+  onMove(e) {
+    if (!GameState.isPlaying || GameState.isPaused || GameState.isGameOver) return;
+    const touch = e.touches ? e.touches[0] : e;
+    GameState.playerX = touch.clientX;
+    GameState.playerY = touch.clientY;
+    this.clampPosition();
+    this.updatePosition();
+    const flameScale = GameState.speed / GAME_CONFIG.SPEED_INIT;
+    EffectSystem.spawnFlame(flameScale);
+  }
+};
+
+const EffectSystem = {
+  spawnFlame(scale=1) {
+    const elm = document.createElement('div');
+    elm.className = 'flame';
+    const size = (Math.random() * 5 + 2) * scale;
+    elm.style.width = elm.style.height = size + 'px';
+    elm.style.left = (GameState.playerX - 32) + 'px';
+    elm.style.top = (GameState.playerY + (Math.random() * 10 - 5)) + 'px';
+    DOM.container.appendChild(elm);
+    setTimeout(() => elm.remove(), GAME_CONFIG.PARTICLE.FLAME_DURATION);
+  },
+  spawnExplode(x, y) {
+    AudioSystem.playHit();
+    for (let i = 0; i < GAME_CONFIG.PARTICLE.EXPLODE_COUNT; i++) {
+      const elm = document.createElement('div');
+      elm.className = 'explode';
+      const size = Math.random() * 8 + 4;
+      elm.style.width = elm.style.height = size + 'px';
+      elm.style.left = (x + (Math.random() * 55 - 27)) + 'px';
+      elm.style.top = (y + (Math.random() * 55 - 27)) + 'px';
+      DOM.container.appendChild(elm);
+      setTimeout(() => elm.remove(), GAME_CONFIG.PARTICLE.EXPLODE_DURATION);
+    }
+    const shock = document.createElement('div');
+    shock.className = 'shock';
+    shock.style.left = x + 'px';
+    shock.style.top = y + 'px';
+    shock.style.width = shock.style.height = '10px';
+    DOM.container.appendChild(shock);
+    setTimeout(() => shock.remove(), GAME_CONFIG.PARTICLE.SHOCK_DURATION);
+  },
+  showShield() {
+    this.hideShield();
+    const elm = document.createElement('div');
+    elm.className = 'shield';
+    elm.style.left = GameState.playerX + 'px';
+    elm.style.top = GameState.playerY + 'px';
+    DOM.container.appendChild(elm);
+  },
+  hideShield() {
+    const elm = document.querySelector('.shield');
+    if (elm) elm.remove();
+  },
+  showRage(){
+    this.hideRage();
+    const elm = document.createElement('div');
+    elm.className = 'rage';
+    elm.style.left = GameState.playerX + 'px';
+    elm.style.top = GameState.playerY + 'px';
+    DOM.container.appendChild(elm);
+  },
+  hideRage(){
+    const elm = document.querySelector('.rage');
+    if (elm) elm.remove();
+  },
+  showLevelPop(){
+    const elm = document.createElement('div');
+    elm.className = 'level-popup';
+    elm.textContent = `等级 ${GameState.level} !`;
+    DOM.container.appendChild(elm);
+    setTimeout(()=>elm.remove(),1200);
+  },
+  showScorePop(x,y,text){
+    const elm = document.createElement('div');
+    elm.className = 'score-popup';
+    elm.textContent = text;
+    elm.style.left = x+'px';
+    elm.style.top = y+'px';
+    DOM.container.appendChild(elm);
+    setTimeout(()=>elm.remove(),800);
+  }
+};
+
+const SceneSystem = {
+  spawnCityLights() {
+    for (let i = 0; i < GAME_CONFIG.PARTICLE.CITY_LIGHT_COUNT; i++) {
+      const elm = document.createElement('div');
+      elm.className = 'city-light';
+      elm.style.left = Math.random() * window.innerWidth + 'px';
+      elm.style.bottom = Math.random() * 110 + 12 + 'px';
+      elm.style.animationDelay = Math.random() * 2.2 + 's';
+      DOM.container.appendChild(elm);
+    }
+  },
+  spawnStar() {
+    if (!GameState.isPlaying || GameState.isPaused || GameState.isGameOver) return;
+    const elm = document.createElement('div');
+    elm.className = 'star';
+    const size = Math.random() * 2.2 + 0.8;
+    elm.style.width = elm.style.height = size + 'px';
+    elm.style.left = Math.random() * window.innerWidth + 'px';
+    const dur = Math.random() * 3.5 + 2;
+    elm.style.animationDuration = dur + 's';
+    DOM.container.appendChild(elm);
+    setTimeout(() => elm.remove(), dur * 1000);
+    setTimeout(() => this.spawnStar(), GAME_CONFIG.PARTICLE.STAR_INTERVAL);
+  },
+  spawnMeteor() {
+    if (!GameState.isPlaying || GameState.isPaused || GameState.isGameOver) return;
+    const elm = document.createElement('div');
+    elm.className = 'meteor';
+    elm.style.left = Math.random() * window.innerWidth * 0.8 + window.innerWidth * 0.1 + 'px';
+    DOM.container.appendChild(elm);
+    setTimeout(() => elm.remove(), 3200);
+    const delay = Math.random() * (GAME_CONFIG.PARTICLE.METEOR_MAX_DELAY - GAME_CONFIG.PARTICLE.METEOR_MIN_DELAY) + GAME_CONFIG.PARTICLE.METEOR_MIN_DELAY;
+    setTimeout(() => this.spawnMeteor(), delay);
+  },
+  spawnCloud() {
+    if (!GameState.isPlaying || GameState.isPaused || GameState.isGameOver) return;
+    const elm = document.createElement('div');
+    elm.className = 'cloud';
+    const size = Math.random() * 150 + 100;
+    elm.style.width = size + 'px';
+    elm.style.height = (size * 0.55) + 'px';
+    elm.style.left = Math.random() * window.innerWidth + 'px';
+    const dur = Math.random() * 15 + 11;
+    elm.style.animationDuration = dur + 's';
+    DOM.container.appendChild(elm);
+    setTimeout(() => elm.remove(), dur * 1000);
+    setTimeout(() => this.spawnCloud(), GAME_CONFIG.PARTICLE.CLOUD_INTERVAL);
+  }
+};
+
+const CollisionSystem = {
+  test(a, b) {
+    const r1 = a.getBoundingClientRect();
+    const r2 = b.getBoundingClientRect();
+    const pad = 6;
+    return !(
+      r1.right < r2.left + pad ||
+      r1.left > r2.right - pad ||
+      r1.bottom < r2.top + pad ||
+      r1.top > r2.bottom - pad
+    );
+  }
+};
+
+const ObstacleSystem = {
+  spawn() {
+    if (!GameState.isPlaying || GameState.isPaused || GameState.isGameOver) return;
+    const type = Math.floor(Math.random() * 4) + 1;
+    const elm = document.createElement('div');
+    elm.className = `obstacle obs${type}`;
+    let w, h;
+    if(type===4){
+      w=30;h=30;
+    } else if (type === 1) { w = Math.random() * 65 + 50; h = Math.random() * 35 + 22; }
+    else if (type === 2) { w = Math.random() * 55 + 45; h = Math.random() * 45 + 25; }
+    else { w = Math.random() * 60 + 48; h = Math.random() * 40 + 24; }
+    elm.style.width = w + 'px';
+    elm.style.height = h + 'px';
+    elm.style.left = Math.random() * (window.innerWidth - w) + 'px';
+    elm.style.top = '-60px';
+    DOM.container.appendChild(elm);
+    const move = () => {
+      if (GameState.isPaused || GameState.isGameOver) {
+        cancelAnimationFrame(move.id);
+        return;
+      }
+      const top = parseFloat(elm.style.top);
+      elm.style.top = top + GameState.speed + 'px';
+      if (top > window.innerHeight) {
+        elm.remove();
+        ScoreSystem.add(GAME_CONFIG.SCORE_PER_OBSTACLE);
+        return;
+      }
+      if (CollisionSystem.test(DOM.player, elm)) {
+        elm.remove();
+        if(!GameState.isRage) DamageSystem.apply();
+        return;
+      }
+      move.id = requestAnimationFrame(move);
+    };
+    move();
+    setTimeout(() => this.spawn(), GameState.obstacleInterval);
+  }
+};
+
+const ItemSystem = {
+  spawn() {
+    if (!GameState.isPlaying || GameState.isPaused || GameState.isGameOver) return;
+    const type = Math.floor(Math.random() * 5);
+    const elm = document.createElement('div');
+    const cls = ['item-shield', 'item-speed', 'item-score', 'item-hp', 'item-rage'][type];
+    elm.className = `item ${cls}`;
+    elm.style.left = Math.random() * (window.innerWidth - 24) + 'px';
+    elm.style.top = '-40px';
+    DOM.container.appendChild(elm);
+    const move = () => {
+      if (GameState.isPaused || GameState.isGameOver) {
+        cancelAnimationFrame(move.id);
+        return;
+      }
+      const top = parseFloat(elm.style.top);
+      elm.style.top = top + GameState.speed * 0.9 + 'px';
+      if (top > window.innerHeight) {
+        elm.remove();
+        return;
+      }
+      if (CollisionSystem.test(DOM.player, elm)) {
+        elm.remove();
+        this.collect(type);
+        return;
+      }
+      move.id = requestAnimationFrame(move);
+    };
+    move();
+    setTimeout(() => this.spawn(), GAME_CONFIG.ITEM_INTERVAL);
+  },
+  collect(type) {
+    AudioSystem.playPickup();
+    switch (type) {
+      case 0:
+        GameState.shield = Math.min(GameState.shield + 1, GAME_CONFIG.SHIELD_MAX);
+        EffectSystem.showShield();
+        break;
+      case 1:
+        GameState.speed = Math.min(GameState.speed+0.4, GAME_CONFIG.SPEED_MAX);
+        break;
+      case 2:
+        ScoreSystem.add(GAME_CONFIG.SCORE_PER_ITEM);
+        EffectSystem.showScorePop(GameState.playerX,GameState.playerY-20,`+${GAME_CONFIG.SCORE_PER_ITEM}`);
+        break;
+      case 3:
+        GameState.hp = Math.min(GameState.hp+1, GAME_CONFIG.HP_MAX);
+        EffectSystem.showScorePop(GameState.playerX,GameState.playerY-20,`+生命`);
+        break;
+      case 4:
+        GameState.isRage = true;
+        GameState.rageTime = GAME_CONFIG.RAGE_DURATION;
+        EffectSystem.showRage();
+        AudioSystem.playRage();
+        GameState.updateRage();
+        break;
+    }
+    UISystem.refreshAll();
+  }
+};
+
+const DamageSystem = {
+  apply() {
+    if(GameState.isInvulnerable || GameState.isRage) return;
+    EffectSystem.spawnExplode(GameState.playerX, GameState.playerY);
+    GameState.isInvulnerable = true;
+    setTimeout(()=>{GameState.isInvulnerable=false;}, GAME_CONFIG.INVULN_DURATION);
+    
+    if (GameState.shield > 0) {
+      GameState.shield--;
+      if (GameState.shield === 0) EffectSystem.hideShield();
+      UISystem.refreshAll();
+      return;
+    }
+    GameState.hp--;
+    UISystem.refreshAll();
+    if (GameState.hp <= 0) {
+      GameLoop.gameOver();
+    }
+  }
+};
+
+const ScoreSystem = {
+  add(n) {
+    const add = GameState.isRage ? n*2 : n;
+    GameState.score += add;
+    AudioSystem.playScore();
+    this.checkLevelUp();
+    UISystem.refreshAll();
+  },
+  checkLevelUp() {
+    const newLevel = Math.floor(GameState.score / GAME_CONFIG.LEVEL_UP_SCORE_GAP) + 1;
+    if (newLevel > GameState.level) {
+      GameState.level = newLevel;
+      GameState.speed = Math.min(GameState.speed + GAME_CONFIG.SPEED_INCREMENT, GAME_CONFIG.SPEED_MAX);
+      if (GameState.obstacleInterval > GAME_CONFIG.OBSTACLE_INTERVAL_MIN) {
+        GameState.obstacleInterval -= GAME_CONFIG.OBSTACLE_INTERVAL_DECREMENT;
+      }
+      AudioSystem.playLevel();
+      EffectSystem.showLevelPop();
+    }
+  }
+};
+
+const UISystem = {
+  refreshAll() {
+    DOM.score.textContent = `分数: ${GameState.score}`;
+    DOM.level.textContent = `等级: ${GameState.level}`;
+    DOM.hp.textContent = `生命: ${GameState.hp}`;
+    DOM.shield.textContent = `护盾: ${GameState.shield}`;
+    DOM.rage.textContent = GameState.isRage ? `狂暴: ${(GameState.rageTime/1000).toFixed(1)}s` : `狂暴: 0s`;
+    DOM.best.textContent = `最高: ${GameState.bestScore}`;
+  },
+  refreshFinal() {
+    DOM.finalScore.textContent = GameState.score;
+  },
+  showStart() {
+    DOM.startScreen.style.display = 'flex';
+    DOM.pauseScreen.style.display = 'none';
+    DOM.overScreen.style.display = 'none';
+    DOM.pauseBtn.style.display = 'none';
+  },
+  showGame() {
+    DOM.startScreen.style.display = 'none';
+    DOM.pauseScreen.style.display = 'none';
+    DOM.overScreen.style.display = 'none';
+    DOM.pauseBtn.style.display = 'block';
+  },
+  showPause() {
+    DOM.pauseScreen.style.display = 'flex';
+  },
+  showGameOver() {
+    DOM.overScreen.style.display = 'flex';
+    DOM.pauseBtn.style.display = 'none';
+  }
+};
+
+const CleanupSystem = {
+  clearAllEntities() {
+    ['.obstacle', '.star', '.cloud', '.meteor', '.item', '.flame', '.explode', '.shock', '.city-light','.level-popup','.score-popup']
+      .forEach(sel => {
+        document.querySelectorAll(sel).forEach(e => e.remove());
+      });
+  }
+};
+
+const GameLoop = {
+  start() {
+    GameState.reset();
+    GameState.bestScore = Storage.loadBest();
+    GameState.isPlaying = true;
+    CleanupSystem.clearAllEntities();
+    EffectSystem.hideShield();
+    EffectSystem.hideRage();
+    UISystem.refreshAll();
+    UISystem.showGame();
+    PlayerSystem.updatePosition();
+    Canvas.renderGlow();
+    SceneSystem.spawnCityLights();
+    SceneSystem.spawnStar();
+    SceneSystem.spawnMeteor();
+    SceneSystem.spawnCloud();
+    ObstacleSystem.spawn();
+    ItemSystem.spawn();
+  },
+  togglePause() {
+    if (GameState.isGameOver) return;
+    GameState.isPaused = !GameState.isPaused;
+    GameState.isPaused ? UISystem.showPause() : UISystem.showGame();
+  },
+  gameOver() {
+    AudioSystem.playOver();
+    GameState.isGameOver = true;
+    GameState.syncBest();
+    UISystem.refreshFinal();
+    UISystem.showGameOver();
+  }
+};
+
+function initEvents() {
+  window.addEventListener('resize', () => {
+    Canvas.resize();
+    GameState.playerX = window.innerWidth / 2;
+    GameState.playerY = window.innerHeight / 2;
+    PlayerSystem.updatePosition();
+  });
+  window.addEventListener('mousemove', e => PlayerSystem.onMove(e));
+  window.addEventListener('touchmove', e => { 
+    e.preventDefault(); 
+    PlayerSystem.onMove(e); 
+  }, { passive: false });
+  
+  DOM.startBtn.addEventListener('click', () => {
+    AudioSystem.init();
+    GameLoop.start();
+  });
+  DOM.pauseBtn.addEventListener('click', () => GameLoop.togglePause());
+  DOM.resumeBtn.addEventListener('click', () => GameLoop.togglePause());
+  DOM.restartPauseBtn.addEventListener('click', () => GameLoop.start());
+  DOM.restartBtn.addEventListener('click', () => GameLoop.start());
+}
+
+function bootstrap() {
+  Canvas.resize();
+  GameState.bestScore = Storage.loadBest();
+  UISystem.refreshAll();
+  UISystem.showStart();
+  initEvents();
+}
+
+bootstrap();
+</script>
+</body>
+</html>
